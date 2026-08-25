@@ -13,6 +13,19 @@ type assessmentSink struct{}
 
 func (assessmentSink) AddAudit(context.Context, *domain.AuditEvent) error { return nil }
 func (assessmentSink) AddOutbox(context.Context, *domain.OutboxJob) error { return nil }
+
+type failingAuditSink struct{ err error }
+
+func (f failingAuditSink) AddAudit(context.Context, *domain.AuditEvent) error { return f.err }
+func (failingAuditSink) AddOutbox(context.Context, *domain.OutboxJob) error   { return nil }
+
+func TestAssessmentAuditFailureSurfaces(t *testing.T) {
+	s := NewAssessmentService(audit.New(failingAuditSink{err: domain.ErrConflict}))
+	mentor := &domain.User{ID: "m", Role: domain.RoleMentor}
+	if _, err := s.Record(context.Background(), mentor, "t", 90, 80, 70, "good", "r"); err == nil {
+		t.Fatal("expected audit failure to surface as error, got nil")
+	}
+}
 func TestAssessmentScoreAndReady(t *testing.T) {
 	s := assessmentService()
 	mentor := &domain.User{ID: "m", Role: domain.RoleMentor}

@@ -38,9 +38,8 @@ func (s *AssessmentService) Record(ctx context.Context, actor *domain.User, task
 	a := Assessment{TaskID: taskID, Evidence: evidence, Quality: quality, Safety: safety, MentorNote: note, UpdatedAt: time.Now().UTC()}
 	s.assessments[taskID] = a
 	if s.Audit != nil {
-		returnAudit := s.Audit.RecordBestEffort(ctx, &actor.ID, "task", taskID, "assess", "ok", request, map[string]int{"evidence": evidence, "quality": quality, "safety": safety})
-		if returnAudit != nil {
-			return Assessment{}, returnAudit
+		if err := s.Audit.Record(ctx, &actor.ID, "task", taskID, "assess", "ok", request, map[string]int{"evidence": evidence, "quality": quality, "safety": safety}); err != nil {
+			return Assessment{}, err
 		}
 	}
 	return a, nil
