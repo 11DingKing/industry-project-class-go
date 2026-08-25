@@ -52,7 +52,10 @@ func (s *ProjectService) Activate(ctx context.Context, actor *domain.User, id st
 	if err := s.Projects.MoveProject(ctx, id, domain.ProjectActive, version); err != nil {
 		return err
 	}
-	return s.Audit.RecordBestEffort(ctx, &actor.ID, "project", id, "activate", "ok", requestID, nil)
+	if err := s.Audit.Record(ctx, &actor.ID, "project", id, "activate", "ok", requestID, nil); err != nil {
+		return err
+	}
+	return nil
 }
 func (s *ProjectService) Archive(ctx context.Context, actor *domain.User, id string, version int64, requestID string) error {
 	if !actor.Role.Can("archive") {

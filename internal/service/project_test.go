@@ -2,11 +2,14 @@ package service
 
 import (
 	"context"
+	"errors"
 	"github.com/11DingKing/industry-project-class-go/internal/audit"
 	"github.com/11DingKing/industry-project-class-go/internal/domain"
 	"testing"
 	"time"
 )
+
+var errAuditFail = errors.New("audit store unavailable")
 
 type projectFake struct {
 	projects map[string]*domain.Project
@@ -104,6 +107,29 @@ func TestArchiveNeedsEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+func TestActivateProjectAuditFailure(t *testing.T) {
+	f := &projectFake{projects: map[string]*domain.Project{}}
+	svc := NewProjectService(f, f, projectAudit())
+	p, err := svc.Create(context.Background(), leadUser(), "P-2", "Welding", "scope", nil, "req")
+	if err != nil {
+		t.Fatal(err)
+	}
+	failing := NewProjectService(f, f, audit.New(failingAuditSink{}))
+	if err := failing.Activate(context.Background(), leadUser(), p.ID, 1, "req"); err == nil {
+		t.Fatal("expected audit failure to surface as error")
+	}
+	if f.projects[p.ID].Status != domain.ProjectActive {
+		t.Fatal("expected status updated before audit")
+	}
+}
+
+type failingAuditSink struct{}
+
+func (failingAuditSink) AddAudit(context.Context, *domain.AuditEvent) error {
+	return errAuditFail
+}
+func (failingAuditSink) AddOutbox(context.Context, *domain.OutboxJob) error { return nil }
+
 func TestListBounds(t *testing.T) {
 	f := &projectFake{projects: map[string]*domain.Project{}}
 	svc := NewProjectService(f, f, projectAudit())
