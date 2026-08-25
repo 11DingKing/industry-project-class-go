@@ -105,14 +105,12 @@ func (s *ArchiveService) Remove(ctx context.Context, actor *domain.User, project
 	if _, err := s.Get(projectID); err != nil {
 		return err
 	}
-	delete(s.records, projectID)
 	if s.Audit != nil {
-		auditErr := s.Audit.Record(ctx, &actor.ID, "project", projectID, "archive-remove", "ok", request, nil)
-		if auditErr != nil {
-			return nil
+		if err := s.Audit.Record(ctx, &actor.ID, "project", projectID, "archive-remove", "ok", request, nil); err != nil {
+			return err
 		}
-		return nil
 	}
+	delete(s.records, projectID)
 	return nil
 }
 
