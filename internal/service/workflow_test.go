@@ -118,4 +118,17 @@ func TestUploadAndReview(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+type auditErrFake struct{ err error }
+
+func (a auditErrFake) AddAudit(context.Context, *domain.AuditEvent) error { return a.err }
+func (auditErrFake) AddOutbox(context.Context, *domain.OutboxJob) error    { return nil }
+
+func TestUploadFailsWhenAuditErrors(t *testing.T) {
+	f := &workflowFake{tasks: map[string]*domain.Task{}}
+	svc := NewWorkflowService(f, audit.New(auditErrFake{err: domain.ErrConflict}))
+	if _, err := svc.Upload(context.Background(), workflowActor(domain.RoleStudent), "t", "internal", "uri", "sum", "r"); err == nil {
+		t.Fatal("expected error when audit fails")
+	}
+}
+
 func auditLogger(_ *workflowFake) *audit.Logger { return audit.New(auditFake{}) }

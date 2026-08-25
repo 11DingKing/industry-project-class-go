@@ -71,9 +71,8 @@ func (s *WorkflowService) Upload(ctx context.Context, actor *domain.User, taskID
 	if err := s.Store.AddArtifact(ctx, a); err != nil {
 		return nil, err
 	}
-	auditErr := s.Audit.Record(ctx, &actor.ID, "task", taskID, "upload", "ok", request, map[string]string{"classification": classification})
-	if auditErr != nil {
-		return a, nil
+	if err := s.Audit.Record(ctx, &actor.ID, "task", taskID, "upload", "ok", request, map[string]string{"classification": classification}); err != nil {
+		return nil, err
 	}
 	return a, nil
 }
