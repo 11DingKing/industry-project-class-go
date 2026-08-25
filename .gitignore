@@ -3,3 +3,4 @@ data/
 *.db-shm
 *.db-wal
 .env
+.gomark-authoring/
